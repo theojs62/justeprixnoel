@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juste Prix de Noël · Organisateur</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f4a33;--panel:#145c40;--line:#2a7656;--ink:#fbf7ef;--soft:#cfe3d6;--red:#d7263d;--gold:#f5c542;--paper:#fffaf0;--pink:#1d1d1d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:800;background:var(--gold);color:#2a1a00}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.red{background:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,.slot:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
+.hint{color:var(--soft);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);position:sticky;top:0;z-index:20}
+header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:8px}
+header h1{font-size:24px;color:#fff;flex:1 1 auto}header h1 span{color:var(--gold)}
+nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+nav a{color:#fff;text-decoration:none;font-weight:800;padding:8px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:#fff;color:var(--red)}
+#net{width:12px;height:12px;border-radius:50%;background:#ffd166}#net.on{background:#7cf29c}
+#fs{background:transparent;color:#fff;border:2px solid #fff6;min-height:40px;padding:6px 12px}
+</style>
+<header><div class="wrap">
+ <h1>Le Juste Prix <span>de Noël</span></h1>
+ <nav>
+  <a href="#jeu" data-v="jeu">Écran du jeu</a>
+  <a href="#preparer" data-v="preparer">Préparer</a>
+  <a href="#coulisses" data-v="coulisses">Coulisses</a>
+  <button id="fs">Plein écran</button><span id="net" title="Connexion au serveur"></span>
+ </nav>
+</div></header>
+
+<style>
+#login{position:fixed;inset:0;background:var(--bg);z-index:40;display:grid;place-items:center;padding:20px}
+#login form{background:var(--panel);border-radius:20px;padding:26px;max-width:380px;width:100%;display:grid;gap:12px}
+#login h2{font-size:28px}
+.err{color:#ffb3bd;font-weight:800;min-height:1.4em}
+</style>
+<div id="login" hidden><form id="lf"><h2>Espace organisateur</h2><p class="hint" style="margin:0">La toute première fois, le code que tu tapes devient le code organisateur. Ensuite, chaque organisateur tape ce même code.</p><input id="lc" inputmode="numeric" autocomplete="off" placeholder="Code organisateur" aria-label="Code organisateur"><button>Entrer</button><div class="err" id="le"></div></form></div>
+
+<style>
+#v-jeu{min-height:calc(100vh - 60px);display:flex;flex-direction:column}
+#stage{flex:1;padding-block:24px}
+.ctrl{position:sticky;bottom:0;background:#0a3524;border-top:2px solid var(--line);z-index:10}
+.ctrl .wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-block:10px}
+.ctrl .sp{flex:1}
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
+@media(max-width:900px){.lobby,.play{grid-template-columns:minmax(0,1fr)!important}}
+.lobby h2{font-size:clamp(40px,6vw,76px)}
+.lobby .join{font-size:22px;margin:14px 0}
+.url{font-family:"Bowlby One",Impact,sans-serif;font-size:clamp(20px,2.6vw,34px);background:var(--paper);color:var(--red);border-radius:14px;padding:10px 16px;display:inline-block;overflow-wrap:anywhere}
+.qrbig{background:#fff;padding:16px;border-radius:18px;display:inline-block;margin-top:18px}
+.count{font-family:"Bowlby One",Impact,sans-serif;font-size:clamp(60px,9vw,120px);color:var(--gold);line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;max-height:46vh;overflow:auto}
+.chips span{background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:800;animation:in .4s ease-out}
+@keyframes in{from{transform:scale(.4);opacity:0}}
+.play{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:36px;align-items:center}
+.photo{background:#fff;border-radius:24px;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 8px var(--gold),0 0 0 14px var(--red)}
+.photo img{width:100%;height:100%;object-fit:contain}
+.photo svg{width:50%}
+.manche{color:var(--gold);font-weight:800;font-size:20px}
+.play h2{font-size:clamp(34px,5vw,60px);margin:8px 0 6px}
+.shop{font-size:22px;color:var(--soft)}
+.ans{display:flex;align-items:baseline;gap:12px;margin:22px 0 6px;flex-wrap:wrap}
+.ans b{font-family:"Bowlby One",Impact,sans-serif;font-size:clamp(48px,7vw,90px);color:var(--gold);line-height:1}
+.ans span{font-size:22px}
+.timer{font-family:"Bowlby One",Impact,sans-serif;font-size:48px;color:#fff}
+.bar{height:14px;border-radius:8px;background:var(--panel);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.closed{display:inline-block;background:var(--red);color:#fff;font-weight:800;border-radius:999px;padding:6px 16px;margin-top:10px;font-size:20px}
+.smallqr{display:flex;gap:14px;align-items:center;margin-top:24px;background:var(--panel);border-radius:14px;padding:10px 14px}
+.smallqr .q{background:#fff;padding:6px;border-radius:8px;flex:none}
+.price{margin:22px 0;background:var(--paper);color:#1d1d1d;border-radius:18px;padding:16px 22px;font-family:"Bowlby One",Impact,sans-serif;font-size:clamp(46px,7vw,84px);line-height:1;text-align:center}
+.price.hide{color:var(--red)}
+.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.winner{font-family:"Bowlby One",Impact,sans-serif;font-size:clamp(28px,4vw,46px);color:var(--gold);line-height:1.1}
+.winner small{display:block;font-family:Nunito,sans-serif;font-size:20px;color:var(--soft);margin-top:6px}
+.center{text-align:center;padding:40px 0}
+.center h2{font-size:clamp(40px,7vw,84px);color:var(--gold);margin-bottom:14px}
+.center p{font-size:22px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end;max-width:900px;margin:30px auto 0}
+.podium>div{background:var(--panel);border-radius:18px 18px 0 0;text-align:center;padding:18px 10px;display:flex;flex-direction:column;justify-content:flex-end}
+.podium .p1{background:#a8820c;min-height:300px}.podium .p2{min-height:220px;background:#5d6b74}.podium .p3{min-height:170px;background:#8a5a2b}
+.podium b{font-family:"Bowlby One",Impact,sans-serif;font-size:clamp(20px,3vw,34px);line-height:1.1;overflow-wrap:anywhere}
+.podium span{font-family:"Bowlby One",Impact,sans-serif;font-size:56px;opacity:.5}
+#cd{position:fixed;inset:0;display:grid;place-items:center;background:#000b;z-index:50;font-family:"Bowlby One",Impact,sans-serif;font-size:min(40vw,320px);color:var(--gold)}
+.conf{position:fixed;top:-20px;width:10px;height:16px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<main>
+<section id="v-jeu">
+ <div class="wrap" id="stage"></div>
+ <div class="ctrl"><div class="wrap" id="ctrl"></div></div>
+</section>
+
+<style>
+.view{padding-block:24px 60px}
+.prep{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.prep{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border-radius:18px;padding:18px}
+.box h2{font-size:24px;margin-bottom:6px}
+.side{display:grid;gap:18px}
+.items{display:grid;gap:14px;margin-top:14px}
+.item{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;background:var(--bg);border-radius:14px;padding:12px}
+.slot{width:120px;height:120px;border-radius:12px;border:2px dashed var(--line);background:#fff center/contain no-repeat;display:grid;place-items:center;cursor:pointer;overflow:hidden}
+.slot.sel{border:3px solid var(--gold)}
+.slot svg{width:70%}
+.fields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr);gap:8px}
+@media(max-width:560px){.item{grid-template-columns:90px minmax(0,1fr)}.slot{width:90px;height:90px}.fields{grid-template-columns:minmax(0,1fr)}}
+.fields label,.side label{font-size:13px;color:var(--soft);display:grid;gap:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.row button{min-height:40px;padding:6px 12px;font-size:14px}
+#saved{font-size:14px;color:var(--soft)}
+</style>
+<section class="view wrap" id="v-preparer" hidden>
+ <div class="prep">
+  <div class="box">
+   <h2>Les objets</h2>
+   <p class="hint">Une manche par objet, dans l'ordre. Photo : clique la case pour choisir une image, ou clique-la puis colle une image copiée sur le net (Ctrl+V). Tout s'enregistre tout seul. <span id="saved"></span></p>
+   <div class="items" id="items"></div>
+   <div class="row"><button id="add">Ajouter un objet</button></div>
+   <input type="file" id="file" accept="image/*" hidden>
+  </div>
+  <div class="side">
+   <div class="box">
+    <h2>Règles</h2>
+    <label>Qui gagne la manche ?
+     <select id="rule"><option value="proche">Le plus proche (au-dessus ou en dessous)</option><option value="sans">Le plus proche sans dépasser</option></select></label>
+    <label style="margin-top:10px">Chrono par objet (secondes, 0 = pas de chrono)
+     <input id="secs" type="number" min="0" max="600" step="5" inputmode="numeric"></label>
+   </div>
+   <div class="box">
+    <h2>Adresse des joueurs</h2>
+    <p class="hint" style="margin-top:0">C'est l'adresse affichée et mise dans le QR code. Laisse vide : c'est l'adresse de ce site.</p>
+    <input id="joinUrl" type="url" placeholder="https://…">
+    <p class="hint">Adresse actuelle : <b id="curUrl"></b></p>
+   </div>
+   <div class="box">
+    <h2>Remettre à zéro</h2>
+    <div class="row"><button class="ghost" data-reset="resetAnswers">Effacer les réponses</button><button class="ghost" data-reset="resetAll">Effacer joueurs et réponses</button><button class="ghost" data-reset="lobby">Revenir à l'accueil</button></div>
+    <p class="hint">Les objets sont gardés. Il faut toucher deux fois pour confirmer.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.back{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.back{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--soft);font-size:13px;font-weight:700}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.w td{color:var(--gold);font-weight:800}
+tr.o td{color:#ff9aa6}
+.tscroll{max-height:420px;overflow:auto}
+.plist{display:flex;flex-wrap:wrap;gap:6px}
+.plist span{background:var(--bg);border-radius:999px;padding:4px 6px 4px 12px;display:inline-flex;gap:6px;align-items:center;font-weight:700}
+.plist button{min-height:30px;padding:2px 10px;font-size:13px;background:transparent;color:#ffb3bd;border:1px solid #ffb3bd66}
+</style>
+<section class="view wrap" id="v-coulisses" hidden>
+ <p class="hint" style="margin-top:0">Pour les organisateurs uniquement : ne pas projeter cet onglet.</p>
+ <div class="back">
+  <div class="box"><h2>Classement</h2><div class="tscroll" id="rankT"></div></div>
+  <div class="box"><h2 id="pTitle">Joueurs</h2><div class="plist" id="plist"></div></div>
+ </div>
+ <div class="back" id="rounds" style="margin-top:20px"></div>
+</section>
+</main>
+<div id="cd" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=v=>v==null?'—':new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(v);
+const num=v=>{if(v==null||v==='')return null;const n=parseFloat(String(v).replace(/[^\d,.\-]/g,'').replace(',','.'));return Number.isFinite(n)?n:null};
+const gift='<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="40" width="72" height="50" rx="4" fill="#d7263d"/><rect x="8" y="28" width="84" height="16" rx="4" fill="#b81e33"/><rect x="45" y="28" width="10" height="62" fill="#f5c542"/><path d="M50 28c-8-14-26-16-24-4 2 8 16 6 24 4zm0 0c8-14 26-16 24-4-2 8-16 6-24 4z" fill="#f5c542"/></svg>';
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- Firebase ---------- */
+const CFG=window.FIREBASE_CONFIG||{};
+if(!window.firebase||!CFG.apiKey||/COLLE/.test(CFG.apiKey)||/ton-projet/.test(CFG.databaseURL||'')){
+ document.body.innerHTML='<div style="max-width:560px;margin:60px auto;padding:20px"><h2 style="font-size:32px">Configuration manquante</h2><p>Colle la configuration Firebase dans le fichier <b>config.js</b> (voir le README), puis recharge cette page.</p></div>';
+ throw new Error('config');
+}
+firebase.initializeApp(CFG);
+const db=firebase.database(),auth=firebase.auth(),R=p=>db.ref(p);
+let uid=null,off=0,started=false;
+let items={},imgs={},prices={},settings={rule:'proche',seconds:0},state={phase:'lobby'},players={},answers={},pub={};
+const now=()=>Date.now()+off;
+
+/* ---------- Connexion organisateur ---------- */
+function showLogin(){$('login').hidden=false;$('lc').focus()}
+auth.onAuthStateChanged(u=>{if(!u)return;uid=u.uid;R('hosts/'+uid).once('value').then(s=>{if(s.exists())start();else showLogin()}).catch(showLogin)});
+auth.signInAnonymously().catch(e=>{document.body.insertAdjacentHTML('afterbegin',`<p style="background:#d7263d;color:#fff;padding:12px;margin:0">Connexion Firebase impossible : ${esc(e.message)}. Vérifie que la connexion « Anonyme » est activée (README).</p>`)});
+$('lf').onsubmit=async e=>{e.preventDefault();$('le').textContent='';const c=$('lc').value.trim();
+ if(c.length<4){$('le').textContent='Au moins 4 caractères.';return}
+ try{await R('secret/hostCode').set(c)}catch(err){/* code déjà choisi : normal */}
+ try{await R('hosts/'+uid).set(c);$('login').hidden=true;start()}catch(err){$('le').textContent='Code incorrect.'}};
+
+function start(){
+ if(started)return;started=true;
+ const on=(p,f)=>R(p).on('value',s=>{f(s.val());loaded[p]=1;changed()},e=>console.warn(p,e));
+ on('items',v=>items=v||{});
+ on('imgs',v=>imgs=v||{});
+ on('prices',v=>prices=v||{});
+ on('settings',v=>settings={rule:'proche',seconds:0,...(v||{})});
+ on('state',v=>state=v||{phase:'lobby'});
+ on('players',v=>players=v||{});
+ on('answers',v=>answers=v||{});
+ on('public',v=>pub=v||{});
+ R('.info/serverTimeOffset').on('value',s=>off=s.val()||0);
+ R('.info/connected').on('value',s=>$('net').classList.toggle('on',!!s.val()));
+}
+let first=true,chT=null;const loaded={};
+function changed(){
+ clearTimeout(chT);chT=setTimeout(()=>{
+  S=build();
+  if(first&&['items','prices','imgs','settings'].every(k=>loaded[k])){first=false;initPrep()}
+  const n=S.playerCount;if((pub.count||0)!==n)R('public/count').set(n).catch(()=>{});
+  renderAll();
+ },60);
+}
+
+/* ---------- Vue calculée ---------- */
+let S=null;
+const arr=()=>Object.entries(items).map(([id,it])=>({id,...it})).sort((a,b)=>(a.order||0)-(b.order||0));
+function names(){
+ const list=Object.entries(players).sort((a,b)=>(a[1].t||0)-(b[1].t||0)),seen={},out={};
+ list.forEach(([id,p])=>{const n=String(p.name||'?');const k=n.toLowerCase();seen[k]=(seen[k]||0)+1;out[id]=seen[k]>1?n+' '+seen[k]:n});
+ return out;
+}
+function judge(id,N){
+ const p=num(prices[id]),a=answers[id]||{},rows=[];
+ for(const [pid,v] of Object.entries(a)){if(!N[pid]||typeof v!=='number')continue;const d=p==null?null:Math.abs(v-p),over=settings.rule==='sans'&&p!=null&&v>p;rows.push({pid,name:N[pid],v,d,over})}
+ rows.sort((x,y)=>(x.over-y.over)||((x.d??1e18)-(y.d??1e18)));
+ const ok=rows.filter(r=>!r.over&&r.d!=null),best=ok.length?ok[0].d:null;
+ const win=best==null?[]:ok.filter(r=>Math.abs(r.d-best)<1e-9);
+ return {id,price:p,rows,win:win.map(r=>r.name),winMap:Object.fromEntries(win.map(r=>[r.pid,r.name])),n:rows.length};
+}
+function build(){
+ const A=arr(),N=names(),idx=Math.max(0,A.findIndex(x=>x.id===state.item));
+ const rev=pub.reveal||{};
+ const results=A.map(it=>judge(it.id,N));
+ const done=results.filter(r=>rev[r.id]&&rev[r.id].price!=null);
+ const ranking=Object.keys(N).map(pid=>{let w=0,tot=0,c=0;done.forEach(j=>{if(j.winMap[pid])w++;const r=j.rows.find(r=>r.pid===pid);if(r&&r.d!=null){tot+=r.d;c++}});return {pid,name:N[pid],wins:w,total:tot,answered:c}}).filter(r=>r.answered).sort((a,b)=>b.wins-a.wins||b.answered-a.answered||a.total-b.total);
+ const shown={},announced={};A.forEach(it=>{if(rev[it.id]&&rev[it.id].price!=null)shown[it.id]=true;if(rev[it.id]&&rev[it.id].announced)announced[it.id]=true});
+ if(pub.champions&&pub.champions.announced)announced.final=true;
+ const cur=A[idx];
+ return {phase:state.phase||'lobby',cur:idx,total:A.length,open:!!state.open,endsAt:state.endsAt||0,seconds:settings.seconds||0,rule:settings.rule,
+  items:A.map(it=>({...it,img:imgs[it.id]||''})),players:Object.entries(N).map(([id,name])=>({id,name})),playerCount:Object.keys(N).length,
+  answerCount:cur?Object.keys(answers[cur.id]||{}).filter(p=>N[p]).length:0,results,ranking,shown,announced};
+}
+
+/* ---------- Actions ---------- */
+async function api(a,body={}){
+ const A=arr(),n=A.length,i=S?S.cur:0,id=A[i]&&A[i].id;
+ const openAt=j=>R('state').set({phase:'play',item:A[j].id,open:true,endsAt:settings.seconds>0?now()+settings.seconds*1000:0});
+ switch(a){
+  case 'start':if(n)return openAt(0);break;
+  case 'open':return R('state').update({open:true,endsAt:settings.seconds>0?now()+settings.seconds*1000:0});
+  case 'close':return R('state').update({open:false,endsAt:0});
+  case 'next':if(i<n-1)return openAt(i+1);return R('state').set({phase:'wait',open:false});
+  case 'prev':
+   if(state.phase==='play'&&i>0)return R('state').set({phase:'play',item:A[i-1].id,open:false,endsAt:0});
+   if(state.phase==='reveal'&&i>0)return R('state').set({phase:'reveal',item:A[i-1].id,open:false});
+   if(state.phase==='wait'&&n)return R('state').set({phase:'play',item:A[n-1].id,open:false,endsAt:0});
+   break;
+  case 'reveal':if(n)return R('state').set({phase:'reveal',item:A[0].id,open:false});break;
+  case 'showPrice':if(id)return R('public/reveal/'+id+'/price').set(num(prices[id])??0);break;
+  case 'announce':if(id){const j=S.results.find(r=>r.id===id);return R('public/reveal/'+id).update({announced:true,winners:Object.keys(j.winMap).length?j.winMap:null})}break;
+  case 'revealNext':if(i<n-1)return R('state').set({phase:'reveal',item:A[i+1].id,open:false});return R('state').set({phase:'podium',open:false});
+  case 'announceFinal':return R('public/champions').set({announced:true,list:S.ranking.slice(0,3).map(r=>({name:r.name,wins:r.wins}))});
+  case 'lobby':return R('state').set({phase:'lobby',open:false});
+  case 'resetAnswers':return R().update({answers:null,public:null,state:{phase:'lobby',open:false}});
+  case 'resetAll':return R().update({answers:null,public:null,players:null,state:{phase:'lobby',open:false}});
+  case 'kick':return R().update({['players/'+body.pid]:null});
+ }
+}
+setInterval(()=>{if(state.phase==='play'&&state.open&&state.endsAt&&now()>state.endsAt)R('state').update({open:false,endsAt:0}).catch(()=>{})},500);
+
+/* ---------- Écran du jeu ---------- */
+let view='jeu',jkey='',lastAnn=null;
+function joinUrl(){const o=(ls.get('jp-join-url')||'').trim();if(o)return o;return new URL('./',location.href).href}
+function qr(el,size){if(!el)return;el.innerHTML='';try{new QRCode(el,{text:joinUrl(),width:size,height:size,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.hidden=true}}
+function renderJeu(){
+ if(!S)return;
+ const it=S.items[S.cur],id=it&&it.id;
+ const k=[S.phase,S.cur,S.open,id&&S.shown[id],id&&S.announced[id],S.announced.final,it&&it.img&&it.img.length,it&&it.name,it&&it.shop,S.total,joinUrl()].join('|');
+ if(k!==jkey){jkey=k;drawStage();drawCtrl()}
+ live();
+ const ann=(id&&S.phase==='reveal'&&S.announced[id]?'r'+id:'')+(S.phase==='podium'&&S.announced.final?'final':'');
+ if(ann&&ann!==lastAnn&&lastAnn!==null)confetti(ann==='final'?180:70);
+ lastAnn=ann;
+}
+function photo(it){return `<div class="photo">${it&&it.img?`<img src="${esc(it.img)}" alt="${esc(it.name)}">`:gift}</div>`}
+function head(it){return `<div class="manche">Manche ${S.cur+1} sur ${S.total}</div><h2>${esc(it.name)||'Objet mystère'}</h2>${it.shop?`<div class="shop">vendu chez ${esc(it.shop)}</div>`:''}`}
+const shortUrl=()=>joinUrl().replace(/^https?:\/\//,'').replace(/\/$/,'');
+function drawStage(){
+ const st=$('stage'),it=S.items[S.cur],R2=it&&S.results.find(r=>r.id===it.id);
+ if(S.phase==='lobby'){
+  st.innerHTML=`<div class="lobby"><div><h2>Le Juste Prix de Noël</h2><p class="join">Sortez vos téléphones et allez sur</p><span class="url">${esc(shortUrl())}</span><br><div class="qrbig" id="qr"></div></div>
+   <div><div class="count" id="pcount">0</div><div style="font-size:24px;font-weight:800">joueurs connectés</div><div class="chips" id="chips"></div></div></div>`;
+  qr($('qr'),280);return;
+ }
+ if(!it&&S.phase!=='wait'&&S.phase!=='podium'){st.innerHTML='<div class="center"><h2>Aucun objet</h2><p>Ajoute des objets dans l’onglet Préparer.</p></div>';return}
+ if(S.phase==='play'){
+  st.innerHTML=`<div class="play">${photo(it)}<div>${head(it)}
+   <div class="ans"><b id="acount">0</b><span>/ <span id="ptot">0</span> ont répondu</span></div>
+   ${S.open?(S.endsAt?`<div class="timer" id="tleft"></div><div class="bar"><i id="tbar"></i></div>`:''):'<span class="closed">Réponses fermées</span>'}
+   <div class="smallqr"><div class="q" id="qr"></div><div><b style="font-size:18px">Pas encore inscrit ?</b><br><span class="hint" style="font-size:16px">${esc(shortUrl())}</span></div></div>
+  </div></div>`;
+  qr($('qr'),110);return;
+ }
+ if(S.phase==='wait'){st.innerHTML=`<div class="center"><h2>Rendez-vous après la bûche !</h2><p>Toutes les réponses sont enregistrées. Les prix et les gagnants seront dévoilés tout à l’heure.</p></div>`;return}
+ if(S.phase==='reveal'){
+  const shown=S.shown[it.id],ann=S.announced[it.id];
+  const wins=R2?R2.rows.filter(r=>R2.win.includes(r.name)):[];
+  st.innerHTML=`<div class="play">${photo(it)}<div>${head(it)}
+   <div class="price ${shown?'pop':'hide'}">${shown?eur(R2.price):'? ? ? €'}</div>
+   ${ann?(wins.length?`<div class="winner pop">${wins.length>1?'Égalité ! ':'Bravo '}${wins.map(w=>esc(w.name)).join(', ')}<small>avec ${wins.map(w=>eur(w.v)).join(', ')}${wins[0].d!=null?' · écart de '+eur(wins[0].d):''}</small></div>`:'<div class="winner">Personne n’a gagné cette manche</div>'):`<p class="hint" style="font-size:18px">${R2?R2.n:0} réponse${R2&&R2.n>1?'s':''} pour cet objet</p>`}
+  </div></div>`;return;
+ }
+ if(S.phase==='podium'){
+  const t=(pub.champions&&pub.champions.list)||[];
+  st.innerHTML=S.announced.final?`<div class="center" style="padding-bottom:0"><h2>Le podium</h2></div><div class="podium">
+   ${[1,0,2].map(i=>t[i]?`<div class="p${i+1}"><span>${i+1}</span><b>${esc(t[i].name)}</b><div>${t[i].wins} manche${t[i].wins>1?'s':''}</div></div>`:'<div style="background:transparent"></div>').join('')}</div>`
+   :`<div class="center"><h2>Et le grand gagnant est…</h2><p>${S.ranking.length} joueurs classés</p></div>`;
+ }
+}
+function drawCtrl(){
+ const c=$('ctrl'),n=S.total,it=S.items[S.cur];let h='';
+ const B=(a,t,cls='',dis=false)=>`<button class="${cls}" data-a="${a}" ${dis?'disabled':''}>${t}</button>`;
+ if(S.phase==='lobby')h=`<span class="hint">${n} objet${n>1?'s':''} prêt${n>1?'s':''}</span><span class="sp"></span>${B('start','Lancer la manche 1','',!n)}`;
+ if(S.phase==='play')h=`${B('prev','Précédent','ghost',!S.cur)}<span class="sp"></span>${S.open?B('close','Fermer les réponses','ghost'):B('open','Rouvrir les réponses','ghost')}${S.cur<n-1?B('next','Objet suivant'):B('next','Terminer les manches','red')}`;
+ if(S.phase==='wait')h=`${B('prev','Revenir au dernier objet','ghost')}<span class="sp"></span>${B('reveal','Révéler les résultats','red')}`;
+ if(S.phase==='reveal'){const sh=it&&S.shown[it.id],an=it&&S.announced[it.id];
+  h=`${B('prev','Précédent','ghost',!S.cur)}<span class="sp"></span>${!sh?B('showPrice','Révéler le prix','red'):!an?B('announce','Annoncer le gagnant','red'):(S.cur<n-1?B('revealNext','Manche suivante'):B('revealNext','Classement final','red'))}`}
+ if(S.phase==='podium')h=`${B('reveal','Revoir les manches','ghost')}<span class="sp"></span>${S.announced.final?'':B('announceFinal','Annoncer le podium','red')}`;
+ c.innerHTML=h;
+}
+$('ctrl').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;b.disabled=true;
+ const go=()=>Promise.resolve(api(a)).catch(err=>alertBar(err.message)).finally(()=>{b.disabled=false});
+ if(a==='showPrice'||a==='announceFinal')countdown(go);else go()});
+function alertBar(m){const d=document.createElement('div');d.textContent='Erreur : '+m;d.style.cssText='position:fixed;left:16px;bottom:80px;background:#d7263d;color:#fff;padding:10px 14px;border-radius:10px;z-index:70;font-weight:800';document.body.appendChild(d);setTimeout(()=>d.remove(),5000)}
+function live(){
+ if(!S)return;
+ const pc=$('pcount');if(pc)pc.textContent=S.playerCount;
+ const ch=$('chips');if(ch&&ch.childElementCount!==S.players.length)ch.innerHTML=S.players.slice().reverse().map(p=>`<span>${esc(p.name)}</span>`).join('');
+ const ac=$('acount');if(ac)ac.textContent=S.answerCount;
+ const pt=$('ptot');if(pt)pt.textContent=S.playerCount;
+ tick();
+}
+function tick(){
+ if(!S||!S.endsAt)return;const left=Math.max(0,S.endsAt-now());
+ const t=$('tleft');if(t)t.textContent=Math.ceil(left/1000)+' s';
+ const b=$('tbar');if(b&&S.seconds)b.style.width=Math.min(100,left/(S.seconds*1000)*100)+'%';
+}
+setInterval(tick,250);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function countdown(done){if(still){done();return}const cd=$('cd');let k=3;cd.hidden=false;cd.textContent=k;const t=setInterval(()=>{k--;if(k>0)cd.textContent=k;else{clearInterval(t);cd.hidden=true;done()}},700)}
+function confetti(n){if(still)return;const cols=['#d7263d','#f5c542','#fff','#2fbf71'];for(let i=0;i<n;i++){const c=document.createElement('i');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%4];c.style.animationDuration=(1.8+Math.random()*1.8)+'s';c.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),4500)}}
+document.addEventListener('keydown',e=>{if(view!=='jeu'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key==='ArrowRight'||e.key===' '){const b=[...document.querySelectorAll('#ctrl button:not(.ghost):not(:disabled)')].pop();if(b){e.preventDefault();b.click()}}});
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()?.catch(()=>{})}catch(e){}};
+
+/* ---------- Préparer ---------- */
+let draft=[],selSlot=null,saveT=null;
+const nid=()=>'i'+Math.random().toString(36).slice(2,10);
+function initPrep(){
+ draft=arr().map(it=>({id:it.id,name:it.name||'',shop:it.shop||'',price:prices[it.id]||'',img:imgs[it.id]||''}));
+ if(!draft.length&&!ls.get('jp-seeded')){draft=[{name:'Chaise de jardin',shop:'Gifi',price:'19,99'},{name:'Guirlande lumineuse 10 m',shop:'Action',price:'4,99'},{name:'Plaid polaire',shop:'Lidl',price:'7,99'},{name:'Mug de Noël',shop:'Carrefour',price:'3,50'}].map(o=>({...o,id:nid(),img:''}));ls.set('jp-seeded','1');schedule()}
+ $('rule').value=settings.rule;$('secs').value=settings.seconds;$('joinUrl').value=ls.get('jp-join-url')||'';
+ renderItems();
+}
+function renderItems(){
+ $('items').innerHTML=draft.map((it,i)=>{const src=it.newImg||(!it.removeImg&&it.img)||'';return `<div class="item" data-id="${esc(it.id)}">
+  <div class="slot${selSlot===it.id?' sel':''}" tabindex="0" role="button" aria-label="Photo de l'objet ${i+1}" data-slot="${esc(it.id)}" style="${src?`background-image:url('${esc(src)}')`:''}">${src?'':gift}</div>
+  <div><div class="fields">
+   <label>Objet<input data-f="name" value="${esc(it.name)}" placeholder="Ex. chaise"></label>
+   <label>Magasin<input data-f="shop" value="${esc(it.shop)}" placeholder="Ex. Gifi"></label>
+   <label>Vrai prix (€)<input data-f="price" value="${esc(it.price)}" inputmode="decimal" placeholder="0,00"></label></div>
+   <div class="row"><span class="hint">Manche ${i+1}</span>
+    <button class="ghost" data-m="up" ${i?'':'disabled'}>Monter</button><button class="ghost" data-m="down" ${i<draft.length-1?'':'disabled'}>Descendre</button>
+    ${src?'<button class="ghost" data-m="noimg">Retirer la photo</button>':''}<button class="ghost" data-m="del">Supprimer</button></div></div></div>`}).join('');
+}
+function schedule(){$('saved').textContent='Enregistrement…';clearTimeout(saveT);saveT=setTimeout(saveNow,600)}
+async function saveNow(){
+ const up={},keep=new Set(draft.map(d=>d.id));
+ draft.forEach((d,i)=>{up['items/'+d.id]={name:d.name,shop:d.shop,order:i};up['prices/'+d.id]=d.price;
+  if(d.newImg)up['imgs/'+d.id]=d.newImg;if(d.removeImg)up['imgs/'+d.id]=null});
+ Object.keys(items).forEach(id=>{if(!keep.has(id)){up['items/'+id]=null;up['prices/'+id]=null;up['imgs/'+id]=null}});
+ try{await R().update(up);draft.forEach(d=>{if(d.newImg){d.img=d.newImg;delete d.newImg}if(d.removeImg){d.img='';delete d.removeImg}});$('saved').textContent='Enregistré.'}catch(e){$('saved').textContent='Pas enregistré : '+e.message}
+}
+$('items').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;draft.find(x=>x.id===e.target.closest('.item').dataset.id)[f]=e.target.value;schedule()});
+$('items').addEventListener('click',e=>{
+ const slot=e.target.closest('[data-slot]');if(slot){selSlot=slot.dataset.slot;document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('sel',s===slot));$('file').click();return}
+ const b=e.target.closest('[data-m]');if(!b)return;const i=draft.findIndex(x=>x.id===b.closest('.item').dataset.id),m=b.dataset.m;
+ if(m==='del')draft.splice(i,1);
+ if(m==='up'&&i>0)[draft[i-1],draft[i]]=[draft[i],draft[i-1]];
+ if(m==='down'&&i<draft.length-1)[draft[i+1],draft[i]]=[draft[i],draft[i+1]];
+ if(m==='noimg'){delete draft[i].newImg;draft[i].removeImg=true}
+ renderItems();schedule()});
+$('items').addEventListener('focusin',e=>{const s=e.target.closest('[data-slot]');if(s){selSlot=s.dataset.slot;document.querySelectorAll('.slot').forEach(x=>x.classList.toggle('sel',x===s))}});
+$('items').addEventListener('keydown',e=>{const s=e.target.closest('[data-slot]');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();$('file').click()}});
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.78))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+async function setImg(file){const d=draft.find(x=>x.id===selSlot);if(!d||!file)return;try{d.newImg=await shrink(file);delete d.removeImg;renderItems();schedule()}catch(e){$('saved').textContent="Cette image n'a pas pu être lue."}}
+$('file').addEventListener('change',e=>{setImg(e.target.files[0]);e.target.value=''});
+document.addEventListener('paste',e=>{if(view!=='preparer'||!selSlot)return;const f=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();setImg(f.getAsFile())}});
+$('add').onclick=()=>{draft.push({id:nid(),name:'',shop:'',price:'',img:''});renderItems();schedule()};
+$('rule').onchange=()=>R('settings/rule').set($('rule').value).catch(e=>alertBar(e.message));
+$('secs').onchange=()=>R('settings/seconds').set(Math.max(0,Math.min(600,parseInt($('secs').value)||0))).catch(e=>alertBar(e.message));
+$('joinUrl').oninput=()=>{ls.set('jp-join-url',$('joinUrl').value.trim());$('curUrl').textContent=joinUrl();jkey=''};
+document.querySelectorAll('[data-reset]').forEach(b=>{let armed=false;const t=b.textContent;b.onclick=()=>{if(!armed){armed=true;b.textContent='Sûr ? Touche encore';setTimeout(()=>{armed=false;b.textContent=t},4000);return}armed=false;b.textContent=t;Promise.resolve(api(b.dataset.reset)).catch(e=>alertBar(e.message))}});
+
+/* ---------- Coulisses ---------- */
+function renderBack(){
+ if(!S)return;
+ $('pTitle').textContent=S.players.length+' joueur'+(S.players.length>1?'s':'');
+ $('plist').innerHTML=S.players.map(p=>`<span>${esc(p.name)}<button data-kick="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">Retirer</button></span>`).join('')||'<span class="hint">Personne pour l’instant.</span>';
+ $('rankT').innerHTML=S.ranking.length?`<table><thead><tr><th>#</th><th>Joueur</th><th class="n">Manches</th><th class="n">Écart total</th></tr></thead><tbody>${S.ranking.map((r,i)=>`<tr class="${i<3&&r.wins?'w':''}"><td>${i+1}</td><td>${esc(r.name)}</td><td class="n">${r.wins}</td><td class="n">${eur(r.total)}</td></tr>`).join('')}</tbody></table>`:'<p class="hint">Le classement se remplit quand les prix sont révélés.</p>';
+ $('rounds').innerHTML=S.items.map((it,i)=>{const R2=S.results.find(r=>r.id===it.id);return `<div class="box"><h2 style="font-size:20px">Manche ${i+1} · ${esc(it.name)||'objet'}</h2><p class="hint" style="margin:4px 0 8px">Vrai prix ${eur(R2.price)} · ${R2.n} réponse${R2.n>1?'s':''} · gagnant${R2.win.length>1?'s':''} : ${R2.win.map(esc).join(', ')||'—'}</p>
+  <div class="tscroll">${R2.rows.length?`<table><thead><tr><th>#</th><th>Joueur</th><th class="n">Réponse</th><th class="n">Écart</th></tr></thead><tbody>${R2.rows.map((r,k)=>`<tr class="${R2.win.includes(r.name)?'w':''} ${r.over?'o':''}"><td>${k+1}</td><td>${esc(r.name)}</td><td class="n">${eur(r.v)}</td><td class="n">${r.over?'trop cher':eur(r.d)}</td></tr>`).join('')}</tbody></table>`:'<p class="hint">Pas encore de réponse.</p>'}</div></div>`}).join('');
+}
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-kick]');if(!b)return;if(b.dataset.armed){Promise.resolve(api('kick',{pid:b.dataset.kick})).catch(()=>{})}else{b.dataset.armed=1;b.textContent='Sûr ?'}});
+
+/* ---------- Navigation ---------- */
+function renderAll(){if(!S)return;$('curUrl').textContent=joinUrl();if(view==='jeu')renderJeu();if(view==='coulisses')renderBack()}
+function route(){
+ const h=location.hash.slice(1);view=['jeu','preparer','coulisses'].includes(h)?h:'jeu';
+ $('v-jeu').hidden=view!=='jeu';$('v-preparer').hidden=view!=='preparer';$('v-coulisses').hidden=view!=='coulisses';
+ document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ jkey='';renderAll();
+}
+addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>

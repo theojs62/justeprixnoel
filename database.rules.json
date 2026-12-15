@@ -1,0 +1,42 @@
+{
+  "rules": {
+    "secret": {
+      ".read": false,
+      "hostCode": {
+        ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length >= 4 && newData.val().length <= 40"
+      }
+    },
+    "hosts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.val() === root.child('secret/hostCode').val()"
+      }
+    },
+    "items":    { ".read": "auth != null", ".write": "auth != null && root.child('hosts/' + auth.uid).exists()" },
+    "imgs":     { ".read": "auth != null", ".write": "auth != null && root.child('hosts/' + auth.uid).exists()" },
+    "settings": { ".read": "auth != null", ".write": "auth != null && root.child('hosts/' + auth.uid).exists()" },
+    "state":    { ".read": "auth != null", ".write": "auth != null && root.child('hosts/' + auth.uid).exists()" },
+    "public":   { ".read": "auth != null", ".write": "auth != null && root.child('hosts/' + auth.uid).exists()" },
+    "prices":   { ".read": "auth != null && root.child('hosts/' + auth.uid).exists()", ".write": "auth != null && root.child('hosts/' + auth.uid).exists()" },
+    "players": {
+      ".read": "auth != null && root.child('hosts/' + auth.uid).exists()",
+      ".write": "auth != null && root.child('hosts/' + auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 30"
+      }
+    },
+    "answers": {
+      ".read": "auth != null && root.child('hosts/' + auth.uid).exists()",
+      ".write": "auth != null && root.child('hosts/' + auth.uid).exists()",
+      "$item": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && root.child('players/' + $uid).exists() && root.child('state/open').val() === true && root.child('state/item').val() === $item",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+        }
+      }
+    }
+  }
+}

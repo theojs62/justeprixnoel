@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d7263d">
+<title>Le Juste Prix de Noël</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f4a33;--panel:#145c40;--line:#2a7656;--ink:#fbf7ef;--soft:#cfe3d6;--red:#d7263d;--gold:#f5c542;--paper:#fffaf0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+header{background:var(--red);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{font-size:20px;color:#fff}header h1 span{color:var(--gold)}
+#me{color:#fff;font-weight:800;font-size:14px;text-align:right}
+#net{width:10px;height:10px;border-radius:50%;background:#ffd166;display:inline-block;margin-left:6px;vertical-align:middle}
+#net.on{background:#7cf29c}
+main{flex:1;padding:20px 16px 28px;max-width:560px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border-radius:18px;padding:18px}
+.big{font-family:"Bowlby One",Impact,sans-serif;font-size:30px;line-height:1.1}
+.soft{color:var(--soft)}
+.center{text-align:center}
+input{width:100%;font:inherit;font-size:18px;min-height:52px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;font-weight:800;font-size:18px;min-height:52px;width:100%;border:0;border-radius:12px;background:var(--gold);color:#2a1a00;cursor:pointer}
+button:disabled{opacity:.6}
+.photo{background:#fff;border-radius:16px;overflow:hidden;display:grid;place-items:center;max-height:34vh;aspect-ratio:4/3;box-shadow:0 0 0 5px var(--gold)}
+.photo img{width:100%;height:100%;object-fit:contain}
+.photo svg{width:45%}
+.manche{color:var(--gold);font-weight:800}
+.price-in{position:relative}
+.price-in input{font-family:"Bowlby One",Impact,sans-serif;font-size:34px;text-align:center;padding-right:44px;min-height:72px;background:var(--paper);color:#1d1d1d;border-color:var(--gold)}
+.price-in span{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-family:"Bowlby One",Impact,sans-serif;font-size:28px;color:#1d1d1d}
+.sent{background:#1f6b4b;border:2px solid #7cf29c;border-radius:12px;padding:10px 14px;font-weight:800}
+.err{color:#ffb3bd;font-weight:800;min-height:1.5em}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.tag{display:inline-block;background:var(--paper);color:var(--red);font-family:"Bowlby One",Impact,sans-serif;font-size:40px;border-radius:14px;padding:6px 18px}
+.tree{width:120px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Le Juste Prix <span>de Noël</span></h1><div id="me"><span id="meName"></span><span id="net" title="Connexion"></span></div></header>
+<main id="app"><div class="card center"><p class="big">Connexion…</p></div></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=v=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(v);
+const num=v=>{if(v==null||v==='')return null;const n=parseFloat(String(v).replace(/[^\d,.\-]/g,'').replace(',','.'));return Number.isFinite(n)?n:null};
+const gift='<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="40" width="72" height="50" rx="4" fill="#d7263d"/><rect x="8" y="28" width="84" height="16" rx="4" fill="#b81e33"/><rect x="45" y="28" width="10" height="62" fill="#f5c542"/><path d="M50 28c-8-14-26-16-24-4 2 8 16 6 24 4zm0 0c8-14 26-16 24-4-2 8-16 6-24 4z" fill="#f5c542"/></svg>';
+const tree='<svg class="tree" viewBox="0 0 100 120" aria-hidden="true"><polygon points="50,6 84,52 66,52 92,90 8,90 34,52 16,52" fill="#2fbf71"/><rect x="43" y="90" width="14" height="20" fill="#8a5a2b"/><circle cx="40" cy="44" r="4" fill="#d7263d"/><circle cx="60" cy="66" r="4" fill="#f5c542"/><circle cx="36" cy="76" r="4" fill="#fff"/><circle cx="66" cy="82" r="4" fill="#d7263d"/><polygon points="50,0 54,9 50,7 46,9" fill="#f5c542"/></svg>';
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+
+const CFG=window.FIREBASE_CONFIG||{};
+if(!window.firebase||!CFG.apiKey||/COLLE/.test(CFG.apiKey)||/ton-projet/.test(CFG.databaseURL||'')){
+ $('app').innerHTML='<div class="card center"><p class="big">Le jeu n’est pas encore prêt</p><p class="soft">Les organisateurs doivent configurer le site.</p></div>';throw new Error('config');
+}
+firebase.initializeApp(CFG);
+const db=firebase.database(),auth=firebase.auth(),R=p=>db.ref(p);
+let uid=null,off=0,key='';
+let state={phase:'lobby'},items={},imgs={},settings={},pub={},me=undefined,myAns=null,ansRef=null,ansItem=null,ready={};
+
+auth.onAuthStateChanged(u=>{if(!u)return;uid=u.uid;listen()});
+auth.signInAnonymously().catch(e=>{$('app').innerHTML=`<div class="card center"><p class="big">Connexion impossible</p><p class="soft">${esc(e.message)}</p></div>`});
+
+function listen(){
+ const on=(p,f)=>R(p).on('value',s=>{f(s.val());ready[p]=1;render()},e=>console.warn(p,e));
+ on('state',v=>state=v||{phase:'lobby'});
+ on('items',v=>items=v||{});
+ on('imgs',v=>imgs=v||{});
+ on('settings',v=>settings=v||{});
+ on('public',v=>pub=v||{});
+ R('players/'+uid).on('value',s=>{me=s.val();ready.me=1;render()});
+ R('.info/serverTimeOffset').on('value',s=>off=s.val()||0);
+ R('.info/connected').on('value',s=>$('net').classList.toggle('on',!!s.val()));
+}
+function watchAnswer(){
+ const id=state.item||null;
+ if(id===ansItem)return;
+ if(ansRef)ansRef.off();
+ ansItem=id;myAns=null;ansRef=null;
+ if(id){ansRef=R('answers/'+id+'/'+uid);ansRef.on('value',s=>{myAns=typeof s.val()==='number'?s.val():null;render()},()=>{})}
+}
+const arr=()=>Object.entries(items).map(([id,it])=>({id,...it})).sort((a,b)=>(a.order||0)-(b.order||0));
+
+let S=null;
+function build(){
+ const A=arr(),idx=Math.max(0,A.findIndex(x=>x.id===state.item)),it=A[idx];
+ const rv=it&&pub.reveal&&pub.reveal[it.id];
+ const v={phase:state.phase||'lobby',cur:idx,total:A.length,open:!!state.open,endsAt:state.endsAt||0,dur:settings.seconds||0,
+  item:it?{...it,img:imgs[it.id]||''}:null,playerCount:pub.count||0,me:me?{name:me.name}:null,myAnswer:myAns};
+ if(state.phase==='reveal'&&rv&&rv.price!=null){v.price=rv.price;if(rv.announced)v.winners=Object.values(rv.winners||{})}
+ if(state.phase==='podium'){
+  if(pub.champions&&pub.champions.announced)v.champions=pub.champions.list||[];
+  v.myWins=Object.values(pub.reveal||{}).filter(r=>r.winners&&r.winners[uid]).length;
+ }
+ return v;
+}
+function view(){return S.me?S.phase:'join'}
+function render(){
+ if(!uid||!ready.state||!ready.items||!ready.me)return;
+ watchAnswer();
+ S=build();
+ $('meName').textContent=S.me?S.me.name:'';
+ const v=view();
+ const k=[v,S.cur,S.open,S.myAnswer,S.price,(S.winners||[]).join(','),S.item&&S.item.img&&S.item.img.length,S.item&&S.item.name,(S.champions||[]).length,S.myWins].join('|');
+ const focused=document.activeElement&&document.activeElement.tagName==='INPUT';
+ const same=key.split('|').slice(0,3).join('|')===[v,S.cur,S.open].join('|');
+ if(k!==key&&!(focused&&same)){key=k;draw(v)}
+ tick();
+}
+async function joinGame(name){await R('players/'+uid).set({name,t:firebase.database.ServerValue.TIMESTAMP})}
+function draw(v){
+ const it=S.item,a=$('app');
+ const photo=it?`<div class="photo">${it.img?`<img src="${esc(it.img)}" alt="${esc(it.name)}">`:gift}</div>`:'';
+ const head=it?`<div><div class="manche">Manche ${S.cur+1} sur ${S.total}</div><h2 style="font-size:30px;margin-top:4px">${esc(it.name)||'Objet mystère'}</h2>${it.shop?`<div class="soft">vendu chez ${esc(it.shop)}</div>`:''}</div>`:'';
+ if(v==='join'){
+  a.innerHTML=`<div class="card center">${tree}<p class="big" style="margin:10px 0 4px">Rejoins la partie</p><p class="soft" style="margin:0">Devine le prix de chaque objet. Ta réponse reste secrète : seuls les organisateurs la voient.</p></div>
+  <form id="jf" class="card" style="display:grid;gap:12px"><label for="nm" style="font-weight:800">Ton prénom et l'initiale de ton nom</label><input id="nm" autocomplete="given-name" maxlength="30" placeholder="Ex. Julie R." value="${esc(ls.get('jp-name')||'')}" required><button>C'est parti</button><div class="err" id="er"></div></form>`;
+  $('jf').onsubmit=async e=>{e.preventDefault();const b=$('jf').querySelector('button'),n=$('nm').value.replace(/\s+/g,' ').trim().slice(0,30);if(!n)return;b.disabled=true;$('er').textContent='';
+   try{ls.set('jp-name',n);await joinGame(n)}catch(err){$('er').textContent='Impossible de rejoindre : '+err.message;b.disabled=false}};
+  return;
+ }
+ if(v==='lobby'){a.innerHTML=`<div class="card center">${tree}<p class="big" style="margin:12px 0 6px">Tu es inscrit !</p><p class="soft" style="margin:0">Regarde le grand écran : le jeu commence bientôt.<br><b id="pc"></b></p></div>`;return}
+ if(v==='play'){
+  if(S.open){
+   a.innerHTML=`${photo}${head}<div class="bar" id="tb" ${S.endsAt?'':'hidden'}><i></i></div>
+   <form id="af" style="display:grid;gap:10px"><label for="pr" style="font-weight:800">Ton prix</label><div class="price-in"><input id="pr" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${S.myAnswer!=null?String(S.myAnswer).replace('.',','):''}"><span>€</span></div>
+   <button>${S.myAnswer!=null?'Modifier ma réponse':'Valider'}</button><div class="err" id="er"></div>
+   ${S.myAnswer!=null?`<div class="sent">Réponse envoyée : ${eur(S.myAnswer)}. Tu peux la changer tant que c'est ouvert.</div>`:''}</form>`;
+   $('af').onsubmit=async e=>{e.preventDefault();const b=$('af').querySelector('button');$('er').textContent='';
+    const v=num($('pr').value);if(v==null||v<0||v>1e7){$('er').textContent='Écris un prix valide.';return}
+    b.disabled=true;
+    try{await R('answers/'+S.item.id+'/'+uid).set(Math.round(v*100)/100);document.activeElement.blur();key=''}
+    catch(err){$('er').textContent=/permission/i.test(err.message)?'Les réponses sont fermées pour cet objet.':'Erreur : '+err.message}
+    b.disabled=false;render()};
+  }else{
+   a.innerHTML=`${photo}${head}<div class="card center"><p class="big" style="margin:0 0 6px">Réponses fermées</p><p class="soft" style="margin:0">${S.myAnswer!=null?'Ta réponse : <b style="color:#fff">'+eur(S.myAnswer)+'</b>':'Tu n’as pas répondu pour cet objet.'}<br>Attends l’objet suivant.</p></div>`;
+  }
+  return;
+ }
+ if(v==='wait'){a.innerHTML=`<div class="card center">${tree}<p class="big" style="margin:12px 0 6px">C’est fini !</p><p class="soft" style="margin:0">Les résultats seront dévoilés après la bûche. Garde cette page ouverte.</p></div>`;return}
+ if(v==='reveal'){
+  const shown=S.price!=null;
+  a.innerHTML=`${photo}${head}<div class="card center">${shown?`<p class="soft" style="margin:0 0 6px">Le juste prix était</p><div class="tag">${eur(S.price)}</div>
+   <p style="margin:14px 0 0">${S.myAnswer!=null?'Ta réponse : <b>'+eur(S.myAnswer)+'</b><br><span class="soft">Écart : '+eur(Math.abs(S.myAnswer-S.price))+'</span>':'<span class="soft">Tu n’avais pas répondu.</span>'}</p>
+   ${S.winners?`<p class="big" style="font-size:22px;margin:14px 0 0;color:var(--gold)">${S.winners.length?(S.winners.length>1?'Gagnants : ':'Gagnant : ')+S.winners.map(esc).join(', '):'Pas de gagnant'}</p>`:''}`
+   :`<p class="big" style="margin:0">Roulement de tambour…</p><p class="soft" style="margin:6px 0 0">Regarde l’écran !</p>`}</div>`;
+  return;
+ }
+ if(v==='podium'){
+  a.innerHTML=`<div class="card center">${tree}${S.champions?`<p class="soft" style="margin:10px 0 4px">Le grand gagnant</p><p class="big" style="color:var(--gold)">${S.champions[0]?esc(S.champions[0].name):'—'}</p>`:'<p class="big" style="margin:12px 0 6px">Le classement arrive…</p>'}
+   <p style="margin:14px 0 0">Tu as gagné <b>${S.myWins}</b> manche${S.myWins>1?'s':''}.</p><p class="soft" style="margin:8px 0 0">Joyeux Noël !</p></div>`;
+ }
+}
+function tick(){
+ if(!S)return;
+ const pc=$('pc');if(pc)pc.textContent=S.playerCount+' joueur'+(S.playerCount>1?'s':'')+' inscrit'+(S.playerCount>1?'s':'');
+ const tb=$('tb');
+ if(tb&&S.endsAt&&S.dur){const left=Math.max(0,S.endsAt-(Date.now()+off));tb.firstChild.style.width=Math.min(100,left/(S.dur*1000)*100)+'%'}
+}
+setInterval(tick,250);
+}
+</script>
+</body>
+</html>
